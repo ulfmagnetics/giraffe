@@ -39,6 +39,7 @@
             button.addEventListener('click', () => {
                 button.classList.toggle('active');
                 filterTracks();
+                writeUrlState();
             });
             tagFiltersContainer.appendChild(button);
         });
@@ -47,12 +48,56 @@
         const sortToggle = document.getElementById('sort-toggle');
         if (sortToggle) {
             sortToggle.addEventListener('click', function() {
-                const currentOrder = this.dataset.order;
-                const newOrder = currentOrder === 'desc' ? 'asc' : 'desc';
-                this.dataset.order = newOrder;
-                this.textContent = newOrder === 'desc' ? 'Newest first \u2193' : 'Oldest first \u2191';
-                sortTracks(newOrder);
+                setSortOrder(this.dataset.order === 'desc' ? 'asc' : 'desc');
+                writeUrlState();
             });
+        }
+
+        function setSortOrder(order) {
+            if (sortToggle) {
+                sortToggle.dataset.order = order;
+                sortToggle.textContent = order === 'desc' ? 'Newest first \u2193' : 'Oldest first \u2191';
+            }
+            sortTracks(order);
+        }
+
+        // Keep sort order, selected tags and search text in the query string
+        // (?sort=oldest&tags=maths,popple&q=juno) so a reload or a shared
+        // link shows the same view. Defaults are left out of the URL.
+        function writeUrlState() {
+            const params = new URLSearchParams(window.location.search);
+            const order = sortToggle ? sortToggle.dataset.order : 'desc';
+            const tags = Array.from(document.querySelectorAll('.tag-filter.active')).map(btn => btn.dataset.tag);
+            const query = searchInput ? searchInput.value.trim() : '';
+
+            if (order === 'asc') params.set('sort', 'oldest'); else params.delete('sort');
+            if (tags.length) params.set('tags', tags.join(',')); else params.delete('tags');
+            if (query) params.set('q', query); else params.delete('q');
+
+            const search = params.toString().replace(/%2C/gi, ',');
+            const url = window.location.pathname + (search ? '?' + search : '') + window.location.hash;
+            try {
+                history.replaceState(history.state, '', url);
+            } catch (e) { /* e.g. some file:// contexts: just don't persist */ }
+        }
+
+        function readUrlState() {
+            const params = new URLSearchParams(window.location.search);
+
+            const sort = params.get('sort');
+            if (sort === 'oldest' || sort === 'asc') setSortOrder('asc');
+
+            const tags = (params.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean);
+            tags.forEach(tag => {
+                const btn = Array.from(tagFiltersContainer.querySelectorAll('.tag-filter'))
+                    .find(b => b.dataset.tag === tag);
+                if (btn) btn.classList.add('active');  // unknown tags are ignored
+            });
+
+            const query = params.get('q');
+            if (query && searchInput) searchInput.value = query;
+
+            filterTracks();
         }
 
         function sortTracks(order) {
@@ -68,7 +113,10 @@
 
         // Event listeners
         if (searchInput) {
-            searchInput.addEventListener('input', filterTracks);
+            searchInput.addEventListener('input', () => {
+                filterTracks();
+                writeUrlState();
+            });
         }
 
         // Filter function
@@ -138,6 +186,8 @@
             }
         `;
         document.head.appendChild(style);
+
+        readUrlState();
 
         initPlayer(trackGrid);
     }
