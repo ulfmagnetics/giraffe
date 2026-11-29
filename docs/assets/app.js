@@ -138,6 +138,184 @@
             }
         `;
         document.head.appendChild(style);
+
+        initPlayer(trackGrid);
+    }
+
+    // Queue player for the index page. The queue is always "the playable
+    // cards currently visible in the grid, in display order", read fresh
+    // whenever we need it, so sorting and filtering just work.
+    function initPlayer(trackGrid) {
+        const bar = document.getElementById('player-bar');
+        const audio = document.getElementById('player-audio');
+        if (!bar || !audio) return;
+
+        const toggleBtn = document.getElementById('player-toggle');
+        const prevBtn = document.getElementById('player-prev');
+        const nextBtn = document.getElementById('player-next');
+        const coverEl = document.getElementById('player-cover');
+        const titleEl = document.getElementById('player-title');
+        const timeEl = document.getElementById('player-time');
+        const progress = document.getElementById('player-progress');
+        const progressFill = document.getElementById('player-progress-fill');
+
+        let currentCard = null;
+
+        function queue() {
+            return Array.from(trackGrid.querySelectorAll('.track-card'))
+                .filter(card => card.dataset.mp3 && !card.classList.contains('hidden'));
+        }
+
+        function cardTitle(card) {
+            const link = card.querySelector('.track-title a');
+            return link ? link.textContent.trim() : '';
+        }
+
+        function formatTime(seconds) {
+            if (!isFinite(seconds) || seconds < 0) return '0:00';
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return m + ':' + String(s).padStart(2, '0');
+        }
+
+        function syncPlayingState() {
+            const playing = !audio.paused && !audio.ended;
+            bar.classList.toggle('is-playing', playing);
+            toggleBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+            trackGrid.querySelectorAll('.track-card').forEach(card => {
+                const isCurrent = card === currentCard;
+                card.classList.toggle('is-current', isCurrent);
+                card.classList.toggle('is-playing', isCurrent && playing);
+                const btn = card.querySelector('.play-btn');
+                if (btn) {
+                    btn.setAttribute('aria-label', (isCurrent && playing ? 'Pause ' : 'Play ') + cardTitle(card));
+                }
+            });
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+            }
+        }
+
+        function playCard(card) {
+            if (!card) return;
+            currentCard = card;
+            audio.src = card.dataset.mp3;
+            audio.play().catch(() => syncPlayingState());
+
+            const title = cardTitle(card);
+            const img = card.querySelector('.track-cover img');
+            coverEl.src = img ? img.src : '';
+            titleEl.textContent = title;
+            titleEl.href = card.dataset.href;
+            timeEl.textContent = '0:00 / 0:00';
+            progressFill.style.width = '0%';
+
+            bar.hidden = false;
+            document.body.classList.add('has-player');
+
+            if ('mediaSession' in navigator && window.MediaMetadata) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: title,
+                    artist: document.title,
+                    artwork: img ? [{ src: img.src }] : []
+                });
+            }
+            syncPlayingState();
+        }
+
+        function step(offset) {
+            const q = queue();
+            if (q.length === 0) return;
+            let index = q.indexOf(currentCard);
+            if (index === -1) {
+                // Current track was filtered out: start from the top (or bottom)
+                playCard(offset > 0 ? q[0] : q[q.length - 1]);
+                return;
+            }
+            const target = q[index + offset];
+            if (target) {
+                playCard(target);
+            } else if (offset > 0) {
+                // End of the queue: stop on the last track
+                audio.pause();
+                audio.currentTime = 0;
+            }
+        }
+
+        function previous() {
+            // Like most players: restart the track unless we're near its start
+            if (audio.currentTime > 3) {
+                audio.currentTime = 0;
+            } else {
+                step(-1);
+            }
+        }
+
+        function togglePlay() {
+            if (!currentCard) {
+                playCard(queue()[0]);
+            } else if (audio.paused) {
+                audio.play().catch(() => syncPlayingState());
+            } else {
+                audio.pause();
+            }
+        }
+
+        // Play buttons on the cards
+        trackGrid.addEventListener('click', e => {
+            const btn = e.target.closest('.play-btn');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const card = btn.closest('.track-card');
+            if (card === currentCard) {
+                togglePlay();
+            } else {
+                playCard(card);
+            }
+        });
+
+        toggleBtn.addEventListener('click', togglePlay);
+        prevBtn.addEventListener('click', previous);
+        nextBtn.addEventListener('click', () => step(1));
+
+        audio.addEventListener('play', syncPlayingState);
+        audio.addEventListener('pause', syncPlayingState);
+        audio.addEventListener('ended', () => step(1));
+        audio.addEventListener('error', () => {
+            // Skip tracks whose audio can't load rather than stalling the queue
+            if (audio.getAttribute('src')) step(1);
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+            progressFill.style.width = pct + '%';
+            progress.setAttribute('aria-valuenow', Math.round(pct));
+            timeEl.textContent = formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
+        });
+
+        function seekTo(fraction) {
+            if (!audio.duration) return;
+            audio.currentTime = Math.min(Math.max(fraction, 0), 1) * audio.duration;
+        }
+
+        progress.addEventListener('click', e => {
+            const rect = progress.getBoundingClientRect();
+            seekTo((e.clientX - rect.left) / rect.width);
+        });
+
+        progress.addEventListener('keydown', e => {
+            if (!audio.duration) return;
+            if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0, audio.currentTime - 5); e.preventDefault(); }
+            if (e.key === 'ArrowRight') { audio.currentTime = Math.min(audio.duration, audio.currentTime + 5); e.preventDefault(); }
+        });
+
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.setActionHandler('play', togglePlay);
+            navigator.mediaSession.setActionHandler('pause', togglePlay);
+            navigator.mediaSession.setActionHandler('previoustrack', previous);
+            navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+        }
     }
 
     // Image Carousel (for track detail pages)
