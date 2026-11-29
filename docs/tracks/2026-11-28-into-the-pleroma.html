@@ -43,7 +43,32 @@
         <div class="track-cover-large">
             
             
-            <img src="../covers/2026-11-28-into-the-pleroma-IMG_0289.jpg" alt="2026-11-28 Into the Pleroma cover art">
+            <div class="carousel" data-carousel>
+                <div class="carousel-images">
+                    
+                    <img src="../covers/2026-11-28-into-the-pleroma-IMG_0289.jpg"
+                         alt="2026-11-28 Into the Pleroma image 1"
+                         class="carousel-image active">
+                    
+                    <img src="../covers/2026-11-28-into-the-pleroma-IMG_1787.jpg"
+                         alt="2026-11-28 Into the Pleroma image 2"
+                         class="carousel-image ">
+                    
+                </div>
+                <button class="carousel-btn carousel-prev" aria-label="Previous image">‹</button>
+                <button class="carousel-btn carousel-next" aria-label="Next image">›</button>
+                <div class="carousel-dots">
+                    
+                    <button class="carousel-dot active"
+                            data-index="0"
+                            aria-label="Go to image 1"></button>
+                    
+                    <button class="carousel-dot "
+                            data-index="1"
+                            aria-label="Go to image 2"></button>
+                    
+                </div>
+            </div>
             
         </div>
 
@@ -132,6 +157,9 @@
     <button class="lightbox-close" aria-label="Close lightbox">&times;</button>
     <div class="lightbox-content">
         <img id="lightbox-image" src="" alt="">
+        
+        <button class="lightbox-btn lightbox-prev" aria-label="Previous image">‹</button>
+        <button class="lightbox-btn lightbox-next" aria-label="Next image">›</button>
         
     </div>
 </div>
