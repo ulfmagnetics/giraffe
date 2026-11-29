@@ -433,11 +433,17 @@ class GiraffeBuilder:
 
         # Generate track pages
         track_template = self.jinja_env.get_template('track.html')
-        for track in tracks:
+        for i, track in enumerate(tracks):
             output_file = self.output_dir / 'tracks' / f"{track.slug}.html"
+
+            # tracks is sorted newest first, so the older track follows in the list
+            prev_track = tracks[i + 1] if i + 1 < len(tracks) else None
+            next_track = tracks[i - 1] if i > 0 else None
 
             html = track_template.render(
                 track=track,
+                prev_track=prev_track,
+                next_track=next_track,
                 site_title=self.config.site_title,
                 site_description=self.config.site_description,
                 github_username=self.config.github_username,
@@ -508,6 +514,13 @@ class GiraffeBuilder:
                 print()
         else:
             print("Skipping audio encoding and upload (static-only mode)\n")
+            # Audio is already on S3 under a predictable key, so link to it
+            # rather than dropping the players from the regenerated pages.
+            if self.config.s3_base_url:
+                base = self.config.s3_base_url.rstrip('/')
+                for track in tracks:
+                    track.mp3_url = f"{base}/{track.slug}/{track.slug}.mp3"
+                    track.wav_url = f"{base}/{track.slug}/{track.slug}.wav"
 
         # Generate static site
         if not self.generate_site(tracks):

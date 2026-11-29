@@ -8,7 +8,32 @@
 <meta property="og:image" content="../covers/{{ track.cover_filename }}">
 {% endblock %}
 
+{% macro pager(position) %}
+<nav class="track-pager track-pager-{{ position }}" aria-label="Track navigation">
+    {% if prev_track %}
+    <a href="{{ prev_track.slug }}.html" class="pager-link pager-prev" rel="prev">
+        <span class="pager-label">&lsaquo; Previous</span>
+        <span class="pager-title">{{ prev_track.title }}</span>
+    </a>
+    {% else %}
+    <span class="pager-link pager-empty"></span>
+    {% endif %}
+
+    <a href="../index.html" class="pager-home">All tracks</a>
+
+    {% if next_track %}
+    <a href="{{ next_track.slug }}.html" class="pager-link pager-next" rel="next">
+        <span class="pager-label">Next &rsaquo;</span>
+        <span class="pager-title">{{ next_track.title }}</span>
+    </a>
+    {% else %}
+    <span class="pager-link pager-empty"></span>
+    {% endif %}
+</nav>
+{% endmacro %}
+
 {% block content %}
+{{ pager('top') }}
 <article class="track-detail">
     <div class="track-header">
         <div class="track-cover-large">
@@ -103,7 +128,7 @@
     {% endif %}
 
     <div class="track-navigation">
-        <a href="../index.html" class="btn btn-primary">← Back to all tracks</a>
+        {{ pager('bottom') }}
     </div>
 </article>
 

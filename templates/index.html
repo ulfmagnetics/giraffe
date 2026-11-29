@@ -24,41 +24,77 @@
              data-status="{{ track.status }}"
              data-tags="{{ track.tags|join(',') }}"
              data-year="{{ track.year }}"
-             data-date="{{ track.slug }}">
+             data-date="{{ track.slug }}"
+             data-mp3="{{ track.mp3_url }}"
+             data-href="tracks/{{ track.slug }}.html">
 
-        <a href="tracks/{{ track.slug }}.html" class="track-link">
-            <div class="track-cover">
-                <img src="covers/{{ track.cover_filename }}" alt="{{ track.title }} cover art" loading="lazy">
-                {% if track.status == 'draft' %}
-                <span class="badge badge-draft">Draft</span>
-                {% elif track.status == 'work-in-progress' %}
-                <span class="badge badge-wip">WIP</span>
+        <div class="track-cover">
+            <img src="covers/{{ track.cover_filename }}" alt="{{ track.title }} cover art" loading="lazy">
+            {% if track.status == 'draft' %}
+            <span class="badge badge-draft">Draft</span>
+            {% elif track.status == 'work-in-progress' %}
+            <span class="badge badge-wip">WIP</span>
+            {% endif %}
+        </div>
+
+        <div class="track-info">
+            <div class="track-title-row">
+                {% if track.mp3_url %}
+                <button type="button" class="play-btn" aria-label="Play {{ track.title }}">
+                    <span class="play-icon" aria-hidden="true"></span>
+                </button>
                 {% endif %}
+                <h2 class="track-title"><a href="tracks/{{ track.slug }}.html" class="track-link">{{ track.title }}</a></h2>
             </div>
-
-            <div class="track-info">
-                <h2 class="track-title">{{ track.title }}</h2>
-                <p class="track-meta">
-                    <span class="track-year">{{ track.year }}</span>
-                    {% if track.category %}
-                    <span class="track-category">{{ track.category }}</span>
-                    {% endif %}
-                </p>
-
-                {% if track.tags %}
-                <div class="track-tags">
-                    {% for tag in track.tags %}
-                    <span class="tag">{{ tag }}</span>
-                    {% endfor %}
-                </div>
+            {% if track.year or track.category %}
+            <p class="track-meta">
+                <span class="track-year">{{ track.year }}</span>
+                {% if track.category %}
+                <span class="track-category">{{ track.category }}</span>
                 {% endif %}
+            </p>
+            {% endif %}
+
+            {% if track.tags %}
+            <div class="track-tags">
+                {% for tag in track.tags %}
+                <span class="tag">{{ tag }}</span>
+                {% endfor %}
             </div>
-        </a>
+            {% endif %}
+        </div>
     </article>
     {% endfor %}
 </div>
 
 <div id="no-results" class="no-results" style="display: none;">
     <p>No tracks found matching your filters.</p>
+</div>
+
+{# Persistent player bar, revealed once something is played #}
+<div id="player-bar" class="player-bar" hidden>
+    <audio id="player-audio" preload="none"></audio>
+    <div class="player-progress" id="player-progress" role="slider" tabindex="0"
+         aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="player-progress-fill" id="player-progress-fill"></div>
+    </div>
+    <div class="player-inner container">
+        <div class="player-controls">
+            <button type="button" class="player-btn" id="player-prev" aria-label="Previous track">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="2" height="12"/><path d="M14 2 5 8l9 6z"/></svg>
+            </button>
+            <button type="button" class="player-btn player-btn-main" id="player-toggle" aria-label="Play">
+                <span class="play-icon" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="player-btn" id="player-next" aria-label="Next track">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l9 6-9 6z"/><rect x="12" y="2" width="2" height="12"/></svg>
+            </button>
+        </div>
+        <img class="player-cover" id="player-cover" src="" alt="">
+        <div class="player-text">
+            <a class="player-title" id="player-title" href="#"></a>
+            <span class="player-time" id="player-time">0:00 / 0:00</span>
+        </div>
+    </div>
 </div>
 {% endblock %}
