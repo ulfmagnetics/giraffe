@@ -884,6 +884,100 @@ body.has-player {
     color: var(--text-secondary);
 }
 
+/* Volume */
+.player-volume {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.player-mute svg {
+    width: 18px;
+    height: 18px;
+}
+
+.player-mute .vol-wave,
+.player-mute .vol-x {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.player-mute .vol-x,
+.player-volume.is-muted .vol-wave,
+.player-volume.is-low .vol-wave-2 {
+    display: none;
+}
+
+.player-volume.is-muted .vol-x {
+    display: inline;
+}
+
+.player-volume-slider {
+    --vol: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 90px;
+    height: 16px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.player-volume-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--primary-color) var(--vol), var(--border) var(--vol));
+}
+
+.player-volume-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+}
+
+.player-volume-slider::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--primary-color);
+}
+
+.player-volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border: none;
+    border-radius: 50%;
+    background: var(--primary-color);
+}
+
+.player-volume-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: none;
+    border-radius: 50%;
+    background: var(--primary-color);
+}
+
+.player-volume-slider:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.player-volume.no-slider .player-volume-slider {
+    display: none;
+}
+
+/* Phones: hardware buttons handle volume; keep just the mute button */
+@media (max-width: 600px) {
+    .player-volume-slider {
+        display: none;
+    }
+}
+
 /* No Results */
 .no-results {
     text-align: center;

@@ -158,6 +158,9 @@
         const timeEl = document.getElementById('player-time');
         const progress = document.getElementById('player-progress');
         const progressFill = document.getElementById('player-progress-fill');
+        const volumeWrap = document.getElementById('player-volume');
+        const muteBtn = document.getElementById('player-mute');
+        const volumeSlider = document.getElementById('player-volume-slider');
 
         let currentCard = null;
 
@@ -315,6 +318,57 @@
             navigator.mediaSession.setActionHandler('pause', togglePlay);
             navigator.mediaSession.setActionHandler('previoustrack', previous);
             navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+        }
+
+        initVolume();
+
+        function initVolume() {
+            if (!volumeWrap || !muteBtn || !volumeSlider) return;
+
+            // iOS ignores audio.volume (hardware buttons only), so hide the
+            // slider there and keep just the mute button.
+            const probe = document.createElement('audio');
+            probe.volume = 0.5;
+            if (probe.volume !== 0.5) volumeWrap.classList.add('no-slider');
+
+            // Remember the level between visits (per browser; optional)
+            try {
+                const saved = parseFloat(localStorage.getItem('giraffe-volume'));
+                if (saved >= 0 && saved <= 1) audio.volume = saved;
+                audio.muted = localStorage.getItem('giraffe-muted') === '1';
+            } catch (e) { /* storage unavailable: use defaults */ }
+
+            function render() {
+                const level = audio.muted ? 0 : audio.volume;
+                volumeSlider.value = level;
+                volumeSlider.style.setProperty('--vol', (level * 100) + '%');
+                volumeSlider.setAttribute('aria-valuetext', Math.round(level * 100) + '%');
+                volumeWrap.classList.toggle('is-muted', level === 0);
+                volumeWrap.classList.toggle('is-low', level > 0 && level < 0.5);
+                muteBtn.setAttribute('aria-label', level === 0 ? 'Unmute' : 'Mute');
+                try {
+                    localStorage.setItem('giraffe-volume', String(audio.volume));
+                    localStorage.setItem('giraffe-muted', audio.muted ? '1' : '0');
+                } catch (e) { /* ignore */ }
+            }
+
+            volumeSlider.addEventListener('input', () => {
+                const v = parseFloat(volumeSlider.value);
+                audio.volume = v;
+                audio.muted = v === 0;
+            });
+
+            muteBtn.addEventListener('click', () => {
+                if (audio.muted || audio.volume === 0) {
+                    if (audio.volume === 0) audio.volume = 0.5;
+                    audio.muted = false;
+                } else {
+                    audio.muted = true;
+                }
+            });
+
+            audio.addEventListener('volumechange', render);
+            render();
         }
     }
 
